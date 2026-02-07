@@ -2,7 +2,133 @@
     <nav>
         <a href="index.html" class="logo">Мой Не Сам</a>
         <div class="nav-links">
-            <!-- Заполняется через JS -->
+            <!-- Навигация будет заполнена через JavaScript -->
+            <a href="index.html">Главная</a>
+            <a href="login.html" id="loginLink">Вход</a>
+            <a href="register.html" id="registerLink">Регистрация</a>
         </div>
     </nav>
 </header>
+
+<style>
+    /* Стили для header */
+    header {
+        width: 100%;
+    }
+    
+    nav {
+        background: #fff;
+        padding: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .logo {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #007bff;
+        text-decoration: none;
+    }
+    
+    .nav-links {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    
+    .nav-links a {
+        text-decoration: none;
+        color: #333;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        transition: background 0.3s;
+    }
+    
+    .nav-links a:hover {
+        background: #f0f0f0;
+    }
+    
+    /* Адаптивность для header */
+    @media (max-width: 768px) {
+        .nav-links {
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        
+        nav {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .logo {
+            margin-bottom: 0.5rem;
+        }
+    }
+    
+    @media (max-width: 390px) {
+        nav {
+            padding: 0.75rem;
+        }
+        
+        .logo {
+            font-size: 1.25rem;
+        }
+        
+        .nav-links a {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<script>
+    // Обновление навигации в зависимости от авторизации
+    document.addEventListener('DOMContentLoaded', function() {
+        const navLinks = document.querySelector('.nav-links');
+        const user = localStorage.getItem('user');
+        
+        if (user) {
+            try {
+                const userData = JSON.parse(user);
+                if (userData.is_admin) {
+                    navLinks.innerHTML = `
+                        <a href="index.html">Главная</a>
+                        <a href="admin.html">Админ-панель</a>
+                        <a href="#" id="logoutLink">Выход</a>
+                    `;
+                } else {
+                    navLinks.innerHTML = `
+                        <a href="index.html">Главная</a>
+                        <a href="dashboard.html">Личный кабинет</a>
+                        <a href="create-order.html">Новая заявка</a>
+                        <a href="#" id="logoutLink">Выход</a>
+                    `;
+                }
+                
+                // Обработчик выхода
+                const logoutLink = document.getElementById('logoutLink');
+                if (logoutLink) {
+                    logoutLink.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        localStorage.removeItem('user');
+                        localStorage.removeItem('token');
+                        window.location.href = 'index.html';
+                    });
+                }
+            } catch (e) {
+                console.error('Error parsing user data:', e);
+            }
+        } else {
+            // Показываем стандартные ссылки для неавторизованных
+            navLinks.innerHTML = `
+                <a href="index.html">Главная</a>
+                <a href="login.html">Вход</a>
+                <a href="register.html">Регистрация</a>
+            `;
+        }
+    });
+</script>

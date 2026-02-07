@@ -1,5 +1,5 @@
 // Вспомогательные функции
-const API_BASE_URL = '/api';  // Базовый URL API
+window.API_BASE_URL = '/api';
 
 // Загрузка компонентов
 function loadComponent(elementId, componentPath) {

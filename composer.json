@@ -1,0 +1,17 @@
+{
+    "name": "cleaning-service-portal/cleaning-service",
+    "description": "Портал клининговых услуг 'Мой Не Сам'",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=7.4"
+    },
+    "autoload": {
+        "classmap": ["backend/"]
+    },
+    "config": {
+        "optimize-autoloader": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
