@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Новая заявка - Мой Не Сам</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="header"></div>
+    
+    <main class="create-order">
+        <div class="container">
+            <h1>Создание заявки</h1>
+            
+            <form id="orderForm">
+                <div class="form-section">
+                    <h3>Контактные данные</h3>
+                    
+                    <div class="form-group">
+                        <label>Адрес *</label>
+                        <input type="text" id="address" name="address" required placeholder="Полный адрес">
+                        <div class="error-text" id="addressError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Контактный телефон *</label>
+                        <input type="tel" id="contact_phone" name="contact_phone" required 
+                               placeholder="+7(XXX)-XXX-XX-XX">
+                        <div class="error-text" id="phoneError"></div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Детали услуги</h3>
+                    
+                    <div class="form-group">
+                        <label>Тип услуги *</label>
+                        <select id="service_type" name="service_type" required onchange="toggleOtherService()">
+                            <option value="">Выберите услугу</option>
+                            <option value="general">Общий клининг</option>
+                            <option value="deep">Генеральная уборка</option>
+                            <option value="post_construction">Послестроительная уборка</option>
+                            <option value="carpet_cleaning">Химчистка ковров и мебели</option>
+                            <option value="other">Иная услуга</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="otherServiceDiv" style="display: none;">
+                        <label>Опишите иную услугу *</label>
+                        <textarea id="other_service" name="other_service" rows="3" 
+                                  placeholder="Подробно опишите необходимую услугу"></textarea>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Дата и время</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Дата *</label>
+                            <input type="date" id="service_date" name="service_date" required 
+                                   min="${new Date().toISOString().split('T')[0]}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Время *</label>
+                            <input type="time" id="service_time" name="service_time" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Оплата</h3>
+                    
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="payment_type" value="cash" required>
+                            <span class="radio-custom"></span>
+                            Наличные
+                        </label>
+                        
+                        <label class="radio-label">
+                            <input type="radio" name="payment_type" value="card" required>
+                            <span class="radio-custom"></span>
+                            Банковская карта
+                        </label>
+                    </div>
+                </div>
+                
+                <div id="formError" class="alert error" style="display: none;"></div>
+                <div id="formSuccess" class="alert success" style="display: none;"></div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Создать заявку</button>
+                    <a href="dashboard.html" class="btn-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+    
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/validation.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script>
+        loadComponent('header', 'components/header.html');
+        loadComponent('footer', 'components/footer.html');
+        
+        // Проверка авторизации
+        if (!AuthService.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+        
+        // Форматирование телефона
+        document.getElementById('contact_phone').addEventListener('input', formatPhone);
+        
+        // Установка минимальной даты
+        document.getElementById('service_date').min = new Date().toISOString().split('T')[0];
+        
+        // Отправка формы
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const orderData = {
+                address: document.getElementById('address').value,
+                contact_phone: document.getElementById('contact_phone').value,
+                service_type: document.getElementById('service_type').value,
+                service_date: document.getElementById('service_date').value,
+                service_time: document.getElementById('service_time').value,
+                payment_type: document.querySelector('input[name="payment_type"]:checked')?.value
+            };
+            
+            if (orderData.service_type === 'other') {
+                orderData.other_service = document.getElementById('other_service').value;
+            }
+            
+            if (!validateOrder(orderData)) {
+                return;
+            }
+            
+            try {
+                const result = await ApiService.createOrder(orderData);
+                if (result.success) {
+                    document.getElementById('formError').style.display = 'none';
+                    document.getElementById('formSuccess').style.display = 'block';
+                    document.getElementById('formSuccess').innerHTML = 
+                        `Заявка #${result.order_id} успешно создана! <a href="dashboard.html">Вернуться в кабинет</a>`;
+                    
+                    // Очистка формы через 3 секунды
+                    setTimeout(() => {
+                        document.getElementById('orderForm').reset();
+                        document.getElementById('formSuccess').style.display = 'none';
+                    }, 3000);
+                }
+            } catch (error) {
+                document.getElementById('formError').style.display = 'block';
+                document.getElementById('formError').textContent = error.message;
+            }
+        });
+        
+        function toggleOtherService() {
+            const serviceType = document.getElementById('service_type').value;
+            const otherServiceDiv = document.getElementById('otherServiceDiv');
+            otherServiceDiv.style.display = serviceType === 'other' ? 'block' : 'none';
+        }
+    </script>
+</body>
+</html>

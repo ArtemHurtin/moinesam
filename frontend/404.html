@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Страница не найдена - Мой Не Сам</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .error-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 70vh;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .error-content {
+            max-width: 600px;
+        }
+        
+        .error-code {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #dc3545;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="header"></div>
+    
+    <main class="error-page">
+        <div class="error-content">
+            <div class="error-code">404</div>
+            <h1>Страница не найдена</h1>
+            <p>Запрашиваемая страница не существует или была перемещена.</p>
+            <a href="index.html" class="btn-primary">Вернуться на главную</a>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+    
+    <script src="assets/js/utils.js"></script>
+    <script>
+        loadComponent('header', 'components/header.html');
+        loadComponent('footer', 'components/footer.html');
+    </script>
+</body>
+</html>

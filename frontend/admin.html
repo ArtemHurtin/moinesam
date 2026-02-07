@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Панель администратора - Мой Не Сам</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+    <div id="header"></div>
+    
+    <main class="admin-panel">
+        <div class="container">
+            <h1>Панель администратора</h1>
+            
+            <div class="filters">
+                <form id="filterForm">
+                    <div class="filter-row">
+                        <div class="form-group">
+                            <label>Статус</label>
+                            <select id="statusFilter" name="status">
+                                <option value="">Все статусы</option>
+                                <option value="new">Новые</option>
+                                <option value="in_progress">В работе</option>
+                                <option value="completed">Выполненные</option>
+                                <option value="cancelled">Отмененные</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Поиск</label>
+                            <input type="text" id="searchFilter" name="search" placeholder="ФИО, адрес, телефон">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Дата с</label>
+                            <input type="date" id="dateFrom" name="date_from">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Дата по</label>
+                            <input type="date" id="dateTo" name="date_to">
+                        </div>
+                        
+                        <div class="form-group">
+                            <button type="button" class="btn-primary" onclick="applyFilters()">Применить</button>
+                            <button type="button" class="btn-secondary" onclick="resetFilters()">Сбросить</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="admin-content">
+                <div class="stats">
+                    <div class="stat-card new">
+                        <h3 id="newCount">0</h3>
+                        <p>Новые</p>
+                    </div>
+                    <div class="stat-card in_progress">
+                        <h3 id="inProgressCount">0</h3>
+                        <p>В работе</p>
+                    </div>
+                    <div class="stat-card completed">
+                        <h3 id="completedCount">0</h3>
+                        <p>Выполненные</p>
+                    </div>
+                    <div class="stat-card cancelled">
+                        <h3 id="cancelledCount">0</h3>
+                        <p>Отмененные</p>
+                    </div>
+                </div>
+                
+                <div class="orders-table-container">
+                    <div id="ordersTable">
+                        <div class="loading">Загрузка заявок...</div>
+                    </div>
+                    
+                    <div class="pagination" id="pagination">
+                        <!-- Пагинация будет добавлена через JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Модальное окно для изменения статуса -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content">
+            <h3>Изменение статуса заявки #<span id="modalOrderId"></span></h3>
+            
+            <form id="statusForm">
+                <input type="hidden" id="modalOrderIdInput" name="order_id">
+                
+                <div class="form-group">
+                    <label>Новый статус *</label>
+                    <select id="newStatus" name="status" required onchange="toggleReasonField()">
+                        <option value="new">Новая</option>
+                        <option value="in_progress">В работе</option>
+                        <option value="completed">Выполнена</option>
+                        <option value="cancelled">Отменена</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="reasonField" style="display: none;">
+                    <label>Причина отмены *</label>
+                    <textarea id="cancellationReason" name="cancellation_reason" rows="4" 
+                              placeholder="Укажите причину отмены заявки"></textarea>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="submit" class="btn-primary">Сохранить</button>
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+    
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        loadComponent('header', 'components/header.html');
+        loadComponent('footer', 'components/footer.html');
+        
+        // Проверка авторизации администратора
+        if (!AuthService.isAuthenticated() || !AuthService.isAdmin()) {
+            window.location.href = 'login.html';
+        }
+        
+        // Загрузка данных при открытии страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAdminData();
+        });
+        
+        // Отправка формы статуса
+        document.getElementById('statusForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const orderId = document.getElementById('modalOrderIdInput').value;
+            const status = document.getElementById('newStatus').value;
+            const reason = status === 'cancelled' ? document.getElementById('cancellationReason').value : '';
+            
+            if (status === 'cancelled' && !reason.trim()) {
+                alert('Укажите причину отмены');
+                return;
+            }
+            
+            try {
+                await AdminService.updateOrderStatus(orderId, status, reason);
+                closeModal();
+                loadAdminData();
+            } catch (error) {
+                alert('Ошибка обновления статуса: ' + error.message);
+            }
+        });
+        
+        function toggleReasonField() {
+            const status = document.getElementById('newStatus').value;
+            const reasonField = document.getElementById('reasonField');
+            reasonField.style.display = status === 'cancelled' ? 'block' : 'none';
+        }
+        
+        function closeModal() {
+            document.getElementById('statusModal').style.display = 'none';
+        }
+        
+        // Закрытие модального окна при клике вне его
+        window.onclick = function(event) {
+            const modal = document.getElementById('statusModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Регистрация - Мой Не Сам</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="header"></div>
+    
+    <main class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Регистрация</h2>
+                
+                <form id="registerForm">
+                    <div class="form-group">
+                        <input type="text" id="reg_login" name="login" placeholder="Логин" required>
+                        <div class="error-text" id="loginError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="password" id="reg_password" name="password" placeholder="Пароль (мин. 8 символов)" required>
+                        <div class="error-text" id="passwordError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="password" id="reg_confirm_password" name="confirm_password" placeholder="Повторите пароль" required>
+                        <div class="error-text" id="confirmError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="text" id="reg_full_name" name="full_name" placeholder="ФИО" required>
+                        <div class="error-text" id="nameError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="tel" id="reg_phone" name="phone" placeholder="Телефон: +7(XXX)-XXX-XX-XX" required>
+                        <div class="error-text" id="phoneError"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="email" id="reg_email" name="email" placeholder="Email" required>
+                        <div class="error-text" id="emailError"></div>
+                    </div>
+                    
+                    <div id="formError" class="alert error" style="display: none;"></div>
+                    <div id="formSuccess" class="alert success" style="display: none;"></div>
+                    
+                    <button type="submit" class="btn-primary">Зарегистрироваться</button>
+                    
+                    <div class="auth-links">
+                        Уже есть аккаунт? <a href="login.html">Войдите</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+    
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/validation.js"></script>
+    <script>
+        loadComponent('header', 'components/header.html');
+        loadComponent('footer', 'components/footer.html');
+        
+        // Валидация в реальном времени
+        document.getElementById('reg_phone').addEventListener('input', formatPhone);
+        document.getElementById('reg_password').addEventListener('input', validatePasswordLive);
+        document.getElementById('reg_confirm_password').addEventListener('input', validateConfirmPassword);
+        
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userData = {
+                login: document.getElementById('reg_login').value,
+                password: document.getElementById('reg_password').value,
+                confirm_password: document.getElementById('reg_confirm_password').value,
+                full_name: document.getElementById('reg_full_name').value,
+                phone: document.getElementById('reg_phone').value,
+                email: document.getElementById('reg_email').value
+            };
+            
+            if (!validateRegistration(userData)) {
+                return;
+            }
+            
+            try {
+                const result = await AuthService.register(userData);
+                if (result.success) {
+                    document.getElementById('formError').style.display = 'none';
+                    document.getElementById('formSuccess').style.display = 'block';
+                    document.getElementById('formSuccess').innerHTML = 
+                        'Регистрация успешна! <a href="login.html">Войдите в систему</a>';
+                    
+                    // Очистка формы
+                    document.getElementById('registerForm').reset();
+                }
+            } catch (error) {
+                document.getElementById('formError').style.display = 'block';
+                document.getElementById('formError').textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>

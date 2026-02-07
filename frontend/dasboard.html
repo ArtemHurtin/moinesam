@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Личный кабинет - Мой Не Сам</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
+</head>
+<body>
+    <div id="header"></div>
+    
+    <main class="dashboard">
+        <div class="container">
+            <h1>Личный кабинет</h1>
+            
+            <div class="dashboard-actions">
+                <a href="create-order.html" class="btn-primary">Создать новую заявку</a>
+                <button id="refreshOrders" class="btn-secondary">Обновить список</button>
+            </div>
+            
+            <div class="user-info">
+                <h2>Ваши данные</h2>
+                <div id="userData"></div>
+            </div>
+            
+            <div class="orders-history">
+                <h2>История заявок</h2>
+                <div id="ordersContainer">
+                    <div class="loading">Загрузка заявок...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+    
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/orders.js"></script>
+    <script>
+        loadComponent('header', 'components/header.html');
+        loadComponent('footer', 'components/footer.html');
+        
+        // Проверка авторизации
+        if (!AuthService.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+        
+        // Загрузка данных при открытии страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserData();
+            loadOrders();
+            
+            // Обновление по кнопке
+            document.getElementById('refreshOrders').addEventListener('click', loadOrders);
+        });
+        
+        async function loadUserData() {
+            const user = AuthService.getCurrentUser();
+            if (user) {
+                document.getElementById('userData').innerHTML = `
+                    <p><strong>ФИО:</strong> ${user.full_name}</p>
+                    <p><strong>Логин:</strong> ${user.login}</p>
+                `;
+            }
+        }
+        
+        async function loadOrders() {
+            try {
+                const orders = await OrdersService.getUserOrders();
+                displayOrders(orders);
+            } catch (error) {
+                document.getElementById('ordersContainer').innerHTML = 
+                    `<div class="error">Ошибка загрузки заявок: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
