@@ -3,7 +3,10 @@ class AuthService {
     // Вход в систему
     static async login(login, password) {
         try {
-            const response = await fetch(`${API_BASE_URL}/auth.php`, {
+            // Используем глобальную переменную API_BASE_URL из utils.js
+            const apiUrl = window.API_BASE_URL || '/api';
+            
+            const response = await fetch(`${apiUrl}/auth.php`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -15,6 +18,10 @@ class AuthService {
                 })
             });
             
+            if (!response.ok) {
+                throw new Error(`Ошибка сервера: ${response.status}`);
+            }
+            
             const data = await response.json();
             
             if (!data.success) {
@@ -23,7 +30,12 @@ class AuthService {
             
             // Сохраняем данные пользователя
             localStorage.setItem('user', JSON.stringify(data.user));
-            localStorage.setItem('token', data.token);
+            localStorage.setItem('token', data.token || 'session_token');
+            
+            // Обновляем навигацию
+            if (typeof updateNavigation === 'function') {
+                updateNavigation();
+            }
             
             // Перенаправление
             if (data.user.is_admin) {
@@ -35,14 +47,16 @@ class AuthService {
             return true;
         } catch (error) {
             console.error('Auth error:', error);
-            throw error;
+            throw new Error(error.message || 'Ошибка соединения с сервером');
         }
     }
 
     // Регистрация
     static async register(userData) {
         try {
-            const response = await fetch(`${API_BASE_URL}/auth.php`, {
+            const apiUrl = window.API_BASE_URL || '/api';
+            
+            const response = await fetch(`${apiUrl}/auth.php`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -52,6 +66,10 @@ class AuthService {
                     ...userData
                 })
             });
+            
+            if (!response.ok) {
+                throw new Error(`Ошибка сервера: ${response.status}`);
+            }
             
             const data = await response.json();
             
@@ -66,53 +84,32 @@ class AuthService {
         }
     }
 
-    // Выход
+    // Выход (теперь используем глобальную функцию logout из utils.js)
     static logout() {
-        fetch(`${API_BASE_URL}/logout.php`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
-            }
-        }).catch(() => {}); // Игнорируем ошибки при выходе
-        
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
-        window.location.href = 'index.html';
+        // Вызываем глобальную функцию logout
+        if (typeof window.logout === 'function') {
+            window.logout();
+        } else {
+            // Fallback
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        }
     }
 
     // Проверка авторизации
     static isAuthenticated() {
-        const user = localStorage.getItem('user');
-        const token = localStorage.getItem('token');
-        
-        if (!user || !token) {
-            return false;
-        }
-        
-        // Проверка срока действия токена (простая реализация)
-        try {
-            const tokenData = JSON.parse(atob(token.split('.')[1]));
-            if (tokenData.exp < Date.now() / 1000) {
-                this.logout();
-                return false;
-            }
-        } catch {
-            return false;
-        }
-        
-        return true;
+        return window.isAuthenticated ? window.isAuthenticated() : false;
     }
 
     // Проверка администратора
     static isAdmin() {
-        const user = this.getCurrentUser();
-        return user && user.is_admin === true;
+        return window.isAdmin ? window.isAdmin() : false;
     }
 
     // Получение текущего пользователя
     static getCurrentUser() {
-        const userStr = localStorage.getItem('user');
-        return userStr ? JSON.parse(userStr) : null;
+        return window.getCurrentUser ? window.getCurrentUser() : null;
     }
 
     // Получение токена
