@@ -4,7 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initGlobalHandlers();
     
     // Обновление навигации в зависимости от авторизации
-    updateNavigation();
+    if (typeof updateNavigation === 'function') {
+        updateNavigation();
+    }
     
     // Инициализация компонентов
     initComponents();
@@ -16,14 +18,21 @@ function initGlobalHandlers() {
     document.addEventListener('click', (e) => {
         if (e.target.matches('[data-logout]') || e.target.closest('[data-logout]')) {
             e.preventDefault();
-            AuthService.logout();
+            if (typeof AuthService !== 'undefined') {
+                AuthService.logout();
+            } else if (typeof logout === 'function') {
+                logout();
+            }
         }
     });
     
     // Обработчик для ссылок, требующих авторизации
     document.addEventListener('click', (e) => {
         if (e.target.matches('[data-auth-required]') || e.target.closest('[data-auth-required]')) {
-            if (!AuthService.isAuthenticated()) {
+            const isAuth = typeof isAuthenticated === 'function' ? isAuthenticated() : 
+                         typeof AuthService !== 'undefined' ? AuthService.isAuthenticated() : false;
+            
+            if (!isAuth) {
                 e.preventDefault();
                 window.location.href = 'login.html';
             }
@@ -33,47 +42,16 @@ function initGlobalHandlers() {
     // Обработчик для ссылок, доступных только администраторам
     document.addEventListener('click', (e) => {
         if (e.target.matches('[data-admin-required]') || e.target.closest('[data-admin-required]')) {
-            if (!AuthService.isAdmin()) {
+            const isAdmin = typeof isAdmin === 'function' ? isAdmin() : 
+                          typeof AuthService !== 'undefined' ? AuthService.isAdmin() : false;
+            
+            if (!isAdmin) {
                 e.preventDefault();
                 alert('Доступ разрешен только администраторам');
                 window.location.href = 'index.html';
             }
         }
     });
-}
-
-// Обновление навигации
-function updateNavigation() {
-    const navContainer = document.querySelector('.nav-links');
-    if (!navContainer) return;
-    
-    const user = AuthService.getCurrentUser();
-    const isAuthenticated = AuthService.isAuthenticated();
-    const isAdmin = AuthService.isAdmin();
-    
-    let navHtml = '';
-    
-    if (isAuthenticated) {
-        if (isAdmin) {
-            navHtml = `
-                <a href="admin.html">Панель администратора</a>
-                <a href="#" data-logout>Выход</a>
-            `;
-        } else {
-            navHtml = `
-                <a href="dashboard.html">Личный кабинет</a>
-                <a href="create-order.html">Новая заявка</a>
-                <a href="#" data-logout>Выход</a>
-            `;
-        }
-    } else {
-        navHtml = `
-            <a href="login.html">Вход</a>
-            <a href="register.html">Регистрация</a>
-        `;
-    }
-    
-    navContainer.innerHTML = navHtml;
 }
 
 // Инициализация компонентов
@@ -128,7 +106,11 @@ function initForms() {
             
             if (!isValid) {
                 e.preventDefault();
-                showNotification('Заполните все обязательные поля', 'error');
+                if (typeof showNotification === 'function') {
+                    showNotification('Заполните все обязательные поля', 'error');
+                } else {
+                    alert('Заполните все обязательные поля');
+                }
             }
         });
     });
@@ -170,7 +152,9 @@ function initTabs() {
 // Глобальные утилиты
 window.App = {
     init: function() {
-        updateNavigation();
+        if (typeof updateNavigation === 'function') {
+            updateNavigation();
+        }
         initComponents();
     },
     

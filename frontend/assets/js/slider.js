@@ -2,10 +2,12 @@
 class Slider {
     constructor(containerSelector, options = {}) {
         this.container = document.querySelector(containerSelector);
-        this.slider = this.container?.querySelector('.slider');
+        if (!this.container) return;
+        
+        this.slider = this.container.querySelector('.slider');
         this.slides = this.slider?.querySelectorAll('.slide') || [];
-        this.prevBtn = this.container?.querySelector('.slider-btn.prev');
-        this.nextBtn = this.container?.querySelector('.slider-btn.next');
+        this.prevBtn = this.container.querySelector('.slider-btn.prev');
+        this.nextBtn = this.container.querySelector('.slider-btn.next');
         
         this.currentIndex = 0;
         this.interval = options.interval || 3000;
